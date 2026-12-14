@@ -1150,6 +1150,8 @@ def suppression_add(type, value, reason='用户排除'):
         row = Suppression(id=uid('suppression'), type=type, value=value, reason=body.reason)
         session.add(row)
         _revoke_exports(session)
+        from app.contact.controller import revoke_all
+        revoke_all()
         session.flush()
         view = _suppression_view(row)
     # The global list changed: every saved page must drop the excluded rows.

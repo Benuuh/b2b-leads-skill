@@ -24,6 +24,8 @@ def parser():
     result = argparse.ArgumentParser(description="Skill 本机获客：直接调用 Python，无需 API 或登录")
     result.add_argument("--root", type=Path, help="项目目录（由 Skill 包装入口传入）")
     commands = result.add_subparsers(dest="command", required=True)
+    from app.contact.controller import register
+    register(commands)
     commands.add_parser("prepare")
     commands.add_parser("list", help="列出已保存批次")
     commands.add_parser("capabilities", help="离线读取支持的配置版本、字段、运算符与限额")
@@ -141,6 +143,11 @@ def dispatch(args):
     if args.command == "capabilities":
         from app.capabilities import capabilities
         return capabilities()
+    if args.command == "contact-enrich":
+        from app.contact.controller import dispatch as contact_dispatch
+        from app.secrets import validate_startup_secrets
+        validate_startup_secrets()
+        return contact_dispatch(args, read_json)
     if args.command == "brief":
         from app.segment_brief import inspect_segment
         result = inspect_segment(read_json(args.spec_json), method=args.method)

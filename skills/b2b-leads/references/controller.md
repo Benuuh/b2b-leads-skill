@@ -1,5 +1,22 @@
 # Local controller
 
+## 固定名单补全
+
+在 `capabilities` 中检查 contact_enrich。补全任务使用独立的命令组，沿用全局排除名单和网络访问限制。
+
+~~~text
+contact-enrich create --run demo --spec-json task.json
+contact-enrich plan --run demo
+contact-enrich process --run demo --input-json pages.json
+contact-enrich status --run demo
+contact-enrich export --run demo
+~~~
+
+名单和原页数据的格式、暂停恢复、授权复核及公开访问条件见 [补全合同](contact-enrich.md)。默认仅处理提交的证据。`plan` 返回建议查询。`process --fetch` 仅请求明确允许访问的公开页面。补全结果使用 `progress.html` 和五表工作簿。
+
+## 企业研究和管理
+
+
 Use the checkout `.venv/Scripts/python.exe` (Windows) or `.venv/bin/python` (other supported environments) to execute this Skill's `scripts/control.py`. Installed `project.json` records the original project and immutable release under `.runtime/skill-releases/<release_id>`; the wrapper verifies all packaged files and the installed Skill before importing that release. Project edits do not change an installed release. Reinstall to activate updated code. `RELEASE_INTEGRITY_ERROR` requires reinstalling or selecting a verified previous release, rather than falling back to the live checkout. The source-copy examples below run from the checkout; for an installed Skill substitute its actual `scripts/control.py` path. CLI output is JSON; run state, checkpoints and operation replay records live in PostgreSQL. Keep evidence input JSON under ignored `.runtime/b2b-leads/`; exports, reports and raw pages live under the independent `data/skill-v2/` artifact root (or SCA_ARTIFACT_ROOT).
 
 ```powershell

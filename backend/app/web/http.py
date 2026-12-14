@@ -477,7 +477,7 @@ def _restricted_url(url: str) -> bool:
 
 def safe_http(url: str, *, delay: float = 2, allowed_hosts: set[str] | None = None,
               method: str = 'GET', body: bytes | None = None,
-              headers: dict | None = None) -> dict:
+              headers: dict | None = None, contact_trace: dict | None = None) -> dict:
     """Check robots and public DNS for every hop and connect only to that validated IP."""
     current = normalize_url(url)
     entry_host = urlsplit(current).hostname
@@ -498,10 +498,15 @@ def safe_http(url: str, *, delay: float = 2, allowed_hosts: set[str] | None = No
             _record_domain_failure(entry_host, error)
             raise
         _domain_failures.pop(entry_host, None)
+        if contact_trace is not None:
+            contact_trace.update(status=status, final_url=current)
         if status in (301, 302, 303, 307, 308):
             if hop == MAX_REDIRECTS or not headers.get('location'):
                 raise WebError('REDIRECT_LIMIT', '跳转次数超限或缺少目标')
             current = normalize_url(urljoin(current, headers['location']))
+            if contact_trace is not None:
+                contact_trace['redirects'].append(current)
+                contact_trace.update(final_url=current, status=None)
             if status in (301, 302, 303):
                 method, body = 'GET', None
             continue
@@ -509,7 +514,7 @@ def safe_http(url: str, *, delay: float = 2, allowed_hosts: set[str] | None = No
             raise WebError('ACCESS_BLOCKED', f'来源拒绝访问（HTTP {status}），不尝试绕过')
         if status == 429:
             raise WebError('RATE_LIMITED', '来源限流，停止请求等待恢复', retryable=True)
-        if status != 200:
+        if status != 200 and not (contact_trace is not None and 200 <= status < 300):
             raise WebError('HTTP_ERROR', f'来源返回 HTTP {status}', retryable=status >= 500)
         content_type = headers.get('content-type', 'text/html').lower()
         if not any(part in content_type for part in ('html', 'text/plain', 'text/csv', 'application/csv',
@@ -518,10 +523,14 @@ def safe_http(url: str, *, delay: float = 2, allowed_hosts: set[str] | None = No
             raise WebError('UNSUPPORTED_CONTENT', '当前适配器仅解析公开 HTML / 文本 / CSV / JSON')
         charset = re.search(r'charset=([\w-]+)', content_type)
         encoding = charset.group(1) if charset else 'utf-8-sig'
-        try:
-            html = raw.decode(encoding, errors='replace')
-        except LookupError:
-            html = raw.decode('utf-8', errors='replace')
+        if contact_trace is not None:
+            from app.contact.contact_fetch import decode
+            html, contact_trace['encoding'] = decode(raw, content_type)
+        else:
+            try:
+                html = raw.decode(encoding, errors='replace')
+            except LookupError:
+                html = raw.decode('utf-8', errors='replace')
         soup = parsed_html(html)
         text = soup.get_text(' ', strip=True)
         if soup.select_one('input[type="password"], iframe[src*="recaptcha"], [class*="g-recaptcha"]') or any(

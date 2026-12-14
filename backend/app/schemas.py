@@ -217,6 +217,95 @@ class SuppressionInput(Strict):
     reason: str = Field(default="用户排除", max_length=1000)
 
 
+ContactField = Literal['phone', 'email', 'address']
+
+
+class ContactAlias(Strict):
+    name: str = Field(min_length=2)
+    source_url: str
+    excerpt: str
+
+
+class ContactRow(Strict):
+    model_config = ConfigDict(extra='forbid', str_strip_whitespace=False)
+    input_id: str = Field(default='', max_length=256)
+    company_name: str = Field(default='', max_length=500)
+    country_code: str = ''
+    city: str = ''
+    business_grade: str = ''
+    website_url: str = ''
+    website_basis: str = ''
+    aliases: list[ContactAlias | str] = Field(default_factory=list)
+    phone: str = ''
+    email: str = ''
+    address: str = ''
+    history: dict = Field(default_factory=dict)
+
+    @field_validator('country_code')
+    @classmethod
+    def valid_region(cls, value):
+        if value and not pycountry.countries.get(alpha_2=value.upper()):
+            raise ValueError('Invalid country code')
+        return value.upper()
+
+
+class ContactSpec(Strict):
+    mode: Literal['contact_enrich']
+    rows: list[dict] | None = None
+    input_file: str | None = None
+    sheet: str | None = None
+    columns: dict[str, str] = Field(default_factory=dict)
+    country_code: str = ''
+    city: str = ''
+    fields: list[ContactField] = Field(default_factory=lambda: ['phone', 'email', 'address'], min_length=1)
+    page_budget: int = Field(default=10, ge=0, le=100)
+    total_budget: int = Field(default=10000, ge=0, le=500000)
+    freshness_days: int = Field(default=180, ge=1, le=180)
+    exclusions: list[SuppressionInput] = Field(default_factory=list)
+    require_second: bool = False
+
+    @model_validator(mode='after')
+    def check_source(self):
+        if (self.rows is None) == (not self.input_file) or len(self.fields) != len(set(self.fields)):
+            raise ValueError('Choose one roster and distinct fields')
+        return self
+
+
+class ContactPage(Strict):
+    input_id: str
+    source_url: str
+    source_type: Literal['official', 'directory', 'association', 'map', 'registry', 'aggregator']
+    source_family: str = ''
+    independence_basis: str = ''
+    locator: str = ''
+    published_at: str | None = None
+    collected_at: str | None = None
+    html: str | None = Field(default=None, max_length=2097152)
+    status: int = Field(default=200, ge=100, le=599)
+    final_url: str = ''
+    redirects: list[str] = Field(default_factory=list, max_length=4)
+    public_access: bool = False
+    fields: list[ContactField] = Field(default_factory=list)
+    expected_values: dict[ContactField, list[str]] = Field(default_factory=dict)
+
+
+class ContactBatch(Strict):
+    pages: list[ContactPage] = Field(default_factory=list)
+    operation_key: str = Field(default='', max_length=120)
+    recheck: list[ContactField] = Field(default_factory=list)
+
+
+class ContactReview(Strict):
+    record_id: str = Field(min_length=1, max_length=128)
+    input_id: str
+    field: ContactField
+    purpose: str
+    normalized_value: str
+    verification_status: Literal['confirmed', 'no_answer', 'wrong_party', 'disconnected']
+    verified_at: str
+    authorized: Literal[True]
+
+
 def _default_policy(spec: SegmentSpec) -> dict[str, Any]:
     """Derive the equivalent v1 policy so a v2 run is fully self-describing."""
     required, excluded = [], []

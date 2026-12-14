@@ -293,7 +293,14 @@ def capabilities():
     from app.persistence import SCHEMA_REVISION
     from app.release import CORE_VERSION, SKILL_VERSION
     from app.secrets import secrets_status
+    from app.contact.contract import RULE, WEIGHTS, SOURCES, STATUS, FAILURES
     return {
+        'contact_enrich': {'command': 'contact-enrich', 'mode': 'contact_enrich',
+                           'fields': list(WEIGHTS), 'weights': dict(WEIGHTS), 'rule_version': RULE,
+                           'sources': list(SOURCES), 'statuses': list(STATUS), 'reasons': list(FAILURES),
+                           'inputs': ['xlsx','csv','json'], 'page_budget': 10, 'minimum_rows': 1,
+                           'maximum_rows': 50000, 'freshness_days': 180, 'paid_sources': False,
+                           'actions': ['create','plan','process','pause','status','export','list']},
         'core_version': CORE_VERSION,
         'skill_version': SKILL_VERSION,
         'schema_revision': SCHEMA_REVISION,

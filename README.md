@@ -5,12 +5,12 @@
 <h1 align="center">B2B Leads</h1>
 
 <p align="center">
-  <b>给 AI Agent 的 B2B 线索研究技能</b><br>
+  <b>给 AI Agent 的 B2B 企业研究与联系方式补全技能</b><br>
   每条事实可追溯，每条联系方式可复核，最后交付一份带来源的中文 Excel。
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/version-2.9.2--internal--trial-yellow" alt="Version 2.9.2 internal trial">
+  <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/version-2.10.0--candidate-yellow" alt="Version 2.10.0 candidate"></a>
   <img src="https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white" alt="Python 3.12">
   <img src="https://img.shields.io/badge/PostgreSQL-16-4169E1?logo=postgresql&logoColor=white" alt="PostgreSQL 16">
   <a href="https://github.com/Benuuh/b2b-leads-skill/actions/workflows/ci.yml"><img src="https://github.com/Benuuh/b2b-leads-skill/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
@@ -20,6 +20,7 @@
 
 <p align="center">
   <a href="#quick-start">Quick Start</a> ·
+  <a href="#contact-enrichment">补全名单</a> ·
   <a href="#why-b2b-leads">Why</a> ·
   <a href="#how-it-works">How it works</a> ·
   <a href="#features">Features</a> ·
@@ -29,11 +30,14 @@
 
 ---
 
-**B2B Leads** 是一个本地运行的获客研究技能：Agent 负责搜索和打开公开页面，提交逐字段证据；Python 核心负责资格判断、有限官网补齐、联系方式校验、去重、抑制、预算、恢复和文件交付。
+**B2B Leads** 在本机运行。Agent 搜索公开页面并提交原文，Python 核心校验企业归属、处理重复和排除项、管理预算，最终导出带证据的 Excel。
 
-当前检出的版本标记是内部试用 **2.9.2**，不是已完成生产验收，也不是正式发布的 2.9.2。RT-01 真实小批 canary、200 家 / 8 小时和独立校准均未验证。下面的 2.7.0 基准表是历史测量，不是本次试用的在线时效。
+| 你手里有什么 | 使用入口 | 交付方式 |
+|---|---|---|
+| 行业、地区和目标客群 | `brief` → `create` → `advance` | 按资格和渠道政策筛选，交付符合条件的企业 |
+| 已选定的企业名单 | [`contact-enrich`](#contact-enrichment) | 保留每个输入 ID 和业务分级，逐项补电话、邮箱与地址 |
 
-它**不是**一个批量爬虫，也**不是**一个自动发信/写 CRM 的 SaaS。它只回答一个问题：**这家企业是否符合目标客群，并且是否有可复核的公开商务联系方式？**
+**[2.10.0 候选版](CHANGELOG.md)** 新增名单补全。工程回归已通过，真实业务覆盖目标尚未达成。公开电话和邮箱仍需实际核验。工具不自动外呼、发信或写入 CRM。
 
 ## Quick Start
 
@@ -54,7 +58,45 @@ Copy-Item .env.example .env
 
 macOS / Linux 把 `.venv\Scripts\python.exe` 换成 `.venv/bin/python`。
 
-### 用 Agent 跑一单
+## Contact enrichment
+
+已有名单时，可以直接让 Agent 执行以下任务。
+
+> 用 $b2b-leads 给这份表补齐公开电话、邮箱和办公地址。保留原始 ID 和业务分级，冲突号码留待核对，未找到的列明原因和下一步。
+
+在完成 Quick Start 后，可用下面的 PowerShell 示例试跑。示例只向本地测试批次写入合成数据，不请求示例网址。建议在独立的测试库运行。
+
+```powershell
+$python = '.\.venv\Scripts\python.exe'
+$cli = 'scripts/b2b_leads.py'
+$run = 'demo-' + [guid]::NewGuid().ToString('N')
+$work = New-Item -ItemType Directory -Force -Path ".runtime\$run"
+$task = @{
+    mode = 'contact_enrich'
+    country_code = 'CN'
+    fields = @('phone', 'email', 'address')
+    rows = @(@{input_id = '007'; company_name = '示例甲有限公司'; business_grade = 'B'})
+}
+$inputPages = @{pages = @(@{
+    input_id = '007'
+    source_url = 'https://example.org/members/007'
+    source_type = 'directory'
+    collected_at = [DateTimeOffset]::UtcNow.ToString('o')
+    html = '<article>示例甲有限公司 业务邮箱 Ops@example.org</article>'
+})}
+$task | ConvertTo-Json -Depth 6 | Set-Content "$work\task.json" -Encoding utf8
+$inputPages | ConvertTo-Json -Depth 6 | Set-Content "$work\pages.json" -Encoding utf8
+& $python $cli contact-enrich create --run $run --spec-json "$work\task.json"
+& $python $cli contact-enrich process --run $run --input-json "$work\pages.json"
+& $python $cli contact-enrich plan --run $run
+& $python $cli contact-enrich export --run $run
+```
+
+预期结果为 ID `007` 保留，邮箱为 `Ops@example.org`，状态为 `observed`。电话和地址进入待补视图。`directory` 返回导出目录，`progress` 返回本地进度页。
+
+实际使用时可将 `rows` 换成 `input_file`，并用 `columns` 映射原表列名。`plan` 返回按字段安排的查询建议。补全流程默认处理已有证据，只有显式使用 `--fetch` 并声明页面允许公开访问时才尝试网络请求。目录、地图和协会条目需要可复核的原页。详见[输入、证据和恢复示例](skills/b2b-leads/references/contact-enrich.md)。
+
+## Research
 
 安装 `skills/b2b-leads` 后，直接说：
 
@@ -96,7 +138,7 @@ New-Item -ItemType Directory -Force .runtime\b2b-leads | Out-Null
 
 ## Why B2B Leads
 
-普通“AI 找客户”工具通常从一个模糊的搜索摘要直接编出一家公司、一个邮箱。B2B Leads 反过来：
+研究模式依次核对企业身份、客群条件与公开渠道。
 
 - **证据先行**：搜索摘要、模型推断、置信度分数都不算事实。`company_name`、总部国家、业务模式、产品/服务、联系方式必须各自绑定一条可复查的来源。
 - **先判断，再找联系方式**：不符合冻结客群条件的企业不会进入官网深挖；符合但缺渠道的企业才由核心有界补齐。
@@ -105,6 +147,8 @@ New-Item -ItemType Directory -Force .runtime\b2b-leads | Out-Null
 - **本地优先**：PostgreSQL、页面工件和导出文件都在你自己的机器上；没有云端账号，也没有常驻服务。
 
 ## How it works
+
+研究模式按下图运行。名单补全从固定输入快照开始，跳过客群筛选，直接执行字段取证和全量对账。
 
 ```mermaid
 flowchart LR
@@ -131,6 +175,7 @@ flowchart LR
 
 | | |
 |---|---|
+| **固定名单补全** | 导入 XLSX、UTF-8 CSV 或 JSON。保留空结果和重复行，按字段记录状态、候选、来源及下一步。 |
 | **证据合同** | 每个事实和渠道独立来源；摘自页面原文；拒绝搜索摘要；主体不一致不算。 |
 | **可配置客群** | 新任务默认 `spec_version: 2`，把资格条件、渠道政策、freshness、页面预算和 worker 数冻结到 run。创建前用离线 `brief` 展示生效口径并等待明确确认。 |
 | **渠道政策** | `any` / `all`、邮箱/电话/联系表单、具名联系人、角色要求分别判断。 |
@@ -143,7 +188,9 @@ flowchart LR
 
 ## Output
 
-默认导出 `xlsx`，中文表头，平衡模式：
+**名单补全**导出五张表。企业主表保留所有输入 ID，证据明细可回查各字段原文，待补视图按未完成动作重建，来源统计和运行说明记录预算、贡献与缺口。另存 JSONL、`manifest.json` 和 `progress.html`。默认路径为 `data/skill-v2/contact_enrich/<run>/export/`。
+
+**企业研究**默认导出 `xlsx`，中文表头，平衡模式。
 
 | Sheet | 内容 |
 |---|---|
@@ -188,6 +235,7 @@ backend/app/
   cli.py                解析命令并输出 JSON
   capabilities.py       版本化能力注册表（离线）
   schemas.py            客群配置 v1/v2 与输入合同
+  contact/              固定名单、联系页解析、字段选择、对账与五表导出
   runs/                 批次生命周期、候选、租约、幂等、快照
   pipeline.py           单企业处理顺序、证据优先与预算
   rules/                资格、身份、联系方式、评分
@@ -205,6 +253,9 @@ bench/                  合成 cohort 的 A/B 基准原始结果
 | 文档 | 内容 |
 |---|---|
 | [SKILL.md](skills/b2b-leads/SKILL.md) | Agent 入口、边界、研究/交付流程 |
+| [版本记录](CHANGELOG.md) | 本版变化、兼容性与已知限制 |
+| [联系方式补全](skills/b2b-leads/references/contact-enrich.md) | 名单列映射、公开来源、状态和恢复 |
+| [安装与版本](INSTALLATION.md) | 冻结安装、版本核对与恢复 |
 | [controller.md](skills/b2b-leads/references/controller.md) | 全部 CLI 命令与运行语义 |
 | [evidence-contract.md](skills/b2b-leads/references/evidence-contract.md) | 候选、事实、渠道和 form 的证据格式 |
 | [segment-spec.md](skills/b2b-leads/references/segment-spec.md) | v2 客群配置、字段和运算符 |
@@ -219,7 +270,7 @@ bench/                  合成 cohort 的 A/B 基准原始结果
 .\.venv\Scripts\python.exe -m pytest backend/tests -q
 ```
 
-当前完整测试：**486 passed**。数据库测试使用临时 `sca_test_*` 数据库；没有 PostgreSQL 配置时跳过，跳过不算验收通过。
+2.10.0 候选版在独立的 UTC PostgreSQL 测试环境通过 578 项测试，其中 30 项覆盖名单补全。数据库测试使用临时 `sca_test_*` 数据库。没有 PostgreSQL 配置时会跳过部分用例，跳过项不计为通过。
 
 数据库不可用时明确报错；不会回退到 SQLite。已有旧表的数据库会被拒绝，不重置旧迁移。默认业务库为 `sca_skill_v2`，工件目录为 `data/skill-v2/`（或 `SCA_ARTIFACT_ROOT`）。
 
@@ -228,7 +279,8 @@ bench/                  合成 cohort 的 A/B 基准原始结果
 - 公开渠道“有来源”不等于“可送达”；邮箱/电话仍需实际验证。
 - 不做自动 JS 渲染/Selenium 绕过；无法访问的站点会记录原因并走替代来源。
 - 默认无付费数据源；`eu_ted` / `eurostat_comext` / `google_places` 是可选发现支路。
-- 数量范围 50–1000，默认目标 200，候选上限三倍，累计非暂停八小时；一次最多追加 20 家。
+- 研究模式的数量范围为 50–1000，默认目标 200，候选上限三倍，累计非暂停八小时。一次最多追加 20 家。
+- 补全模式支持单家和批量名单，每家默认最多 10 个详情页。格式有效、独立印证和人工确认分别记录。同用途冲突未解决时主值留空。
 - 固定 replay 的 benchmark 不代表真实 200 家任务的在线时延或成功率。
 - v1 批次保持历史语义，不用 v2 条件重新判定。
 
