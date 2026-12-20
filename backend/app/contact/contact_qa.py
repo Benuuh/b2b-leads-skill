@@ -45,7 +45,7 @@ def reconcile(spec, rows, evidence, todo, now):
             candidates = row.get(field+'_candidate_ids', [])
             used.update(candidates)
             value = row.get(field)
-            ok = (bool(value) == bool(ids) == (status in ('observed','verified','cross_confirmed'))
+            ok = (bool(value) == bool(ids) == (status in ('observed','verified','cross_confirmed','multiple'))
                   and len(ids) == len(set(ids)) and set(ids) <= set(candidates))
             items = []
             visible = indexed.get((src['entity_id'],field),[])
@@ -81,12 +81,21 @@ def reconcile(spec, rows, evidence, todo, now):
                     ok = ok and qualify(e,cutoff)=='eligible' and e['purpose']=='registered'
                     continue
                 items.append(e)
-                ok = ok and (e['normalized_value'] == value and e['purpose'] == row[field+'_purpose']
-                             and e['raw_value'] in e['excerpt'] and e['identity_basis'].get('title')
-                             and normalize(field, e['raw_value'], src['country_code']) == (value,'valid')
-                             and qualify(e, cutoff) == 'eligible'
-                             and observation_valid(dict(source_url=e['source_url'], retrieved_at=e['collected_at'],
-                                                        source_excerpt=e['excerpt'], source_type=e['source_type']), now=now))
+                if field == 'phone' and status == 'multiple':
+                    ok = ok and (row[field+'_purpose'] == 'multiple'
+                                 and e['normalized_value'] in value.split('\n')
+                                 and e['raw_value'] in e['excerpt'] and e['identity_basis'].get('title')
+                                 and normalize(field, e['raw_value'], src['country_code']) == (e['normalized_value'],'valid')
+                                 and qualify(e, cutoff) == 'eligible'
+                                 and observation_valid(dict(source_url=e['source_url'], retrieved_at=e['collected_at'],
+                                                            source_excerpt=e['excerpt'], source_type=e['source_type']), now=now))
+                else:
+                    ok = ok and (e['normalized_value'] == value and e['purpose'] == row[field+'_purpose']
+                                 and e['raw_value'] in e['excerpt'] and e['identity_basis'].get('title')
+                                 and normalize(field, e['raw_value'], src['country_code']) == (value,'valid')
+                                 and qualify(e, cutoff) == 'eligible'
+                                 and observation_valid(dict(source_url=e['source_url'], retrieved_at=e['collected_at'],
+                                                            source_excerpt=e['excerpt'], source_type=e['source_type']), now=now))
             if status == 'cross_confirmed' and not independent(items):
                 ok = False
             if status == 'verified' and not all(e.get('record_id') and e.get('verified_at')

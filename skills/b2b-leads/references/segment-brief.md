@@ -1,6 +1,6 @@
 # 客群确认（segment brief）
 
-新建研究批次在 `create` 之前必须确认客群。已有企业名单走 [联系方式补全](contact-enrich.md)，使用 `contact-enrich create` 读取输入快照。2.10.0 为候选版本，尚未验证生产时效或全自动目录采集。
+新建研究批次在 `create` 之前必须确认客群。已有企业名单走 [联系方式补全](contact-enrich.md)，使用 `contact-enrich create` 读取输入快照。2.10.1 为候选版本，尚未验证生产时效或全自动目录采集。
 
 ## 命令
 

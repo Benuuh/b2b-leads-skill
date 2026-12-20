@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/version-2.10.0--candidate-yellow" alt="Version 2.10.0 candidate"></a>
+  <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/version-2.10.1--candidate-yellow" alt="Version 2.10.1 candidate"></a>
   <img src="https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white" alt="Python 3.12">
   <img src="https://img.shields.io/badge/PostgreSQL-16-4169E1?logo=postgresql&logoColor=white" alt="PostgreSQL 16">
   <a href="https://github.com/Benuuh/b2b-leads-skill/actions/workflows/ci.yml"><img src="https://github.com/Benuuh/b2b-leads-skill/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
@@ -37,7 +37,7 @@
 | 行业、地区和目标客群 | `brief` → `create` → `advance` | 按资格和渠道政策筛选，交付符合条件的企业 |
 | 已选定的企业名单 | [`contact-enrich`](#contact-enrichment) | 保留每个输入 ID 和业务分级，逐项补电话、邮箱与地址 |
 
-**[2.10.0 候选版](CHANGELOG.md)** 新增名单补全。工程回归已通过，真实业务覆盖目标尚未达成。公开电话和邮箱仍需实际核验。工具不自动外呼、发信或写入 CRM。
+**[2.10.1 候选版](CHANGELOG.md)** 新增名单补全，多个合格电话全部列出。工程回归已通过，真实业务覆盖目标尚未达成。公开电话和邮箱仍需实际核验。工具不自动外呼、发信或写入 CRM。
 
 ## Quick Start
 
@@ -62,7 +62,7 @@ macOS / Linux 把 `.venv\Scripts\python.exe` 换成 `.venv/bin/python`。
 
 已有名单时，可以直接让 Agent 执行以下任务。
 
-> 用 $b2b-leads 给这份表补齐公开电话、邮箱和办公地址。保留原始 ID 和业务分级，冲突号码留待核对，未找到的列明原因和下一步。
+> 用 $b2b-leads 给这份表补齐公开电话、邮箱和办公地址。保留原始 ID 和业务分级，同一家企业的多个合格电话全部列出，未找到的列明原因和下一步。
 
 在完成 Quick Start 后，可用下面的 PowerShell 示例试跑。示例只向本地测试批次写入合成数据，不请求示例网址。建议在独立的测试库运行。
 
@@ -270,7 +270,7 @@ bench/                  合成 cohort 的 A/B 基准原始结果
 .\.venv\Scripts\python.exe -m pytest backend/tests -q
 ```
 
-2.10.0 候选版在独立的 UTC PostgreSQL 测试环境通过 578 项测试，其中 30 项覆盖名单补全。数据库测试使用临时 `sca_test_*` 数据库。没有 PostgreSQL 配置时会跳过部分用例，跳过项不计为通过。
+2.10.1 候选版在独立的 UTC PostgreSQL 测试环境通过 579 项测试，其中 31 项覆盖名单补全。数据库测试使用临时 `sca_test_*` 数据库。没有 PostgreSQL 配置时会跳过部分用例，跳过项不计为通过。
 
 数据库不可用时明确报错；不会回退到 SQLite。已有旧表的数据库会被拒绝，不重置旧迁移。默认业务库为 `sca_skill_v2`，工件目录为 `data/skill-v2/`（或 `SCA_ARTIFACT_ROOT`）。
 
@@ -280,7 +280,7 @@ bench/                  合成 cohort 的 A/B 基准原始结果
 - 不做自动 JS 渲染/Selenium 绕过；无法访问的站点会记录原因并走替代来源。
 - 默认无付费数据源；`eu_ted` / `eurostat_comext` / `google_places` 是可选发现支路。
 - 研究模式的数量范围为 50–1000，默认目标 200，候选上限三倍，累计非暂停八小时。一次最多追加 20 家。
-- 补全模式支持单家和批量名单，每家默认最多 10 个详情页。格式有效、独立印证和人工确认分别记录。同用途冲突未解决时主值留空。
+- 补全模式支持单家和批量名单，每家默认最多 10 个详情页。格式有效、独立印证和人工确认分别记录。多个合格电话全部列出（`phone` 中使用换行分隔）；邮箱和地址的同用途冲突未解决时仍主值留空。
 - 固定 replay 的 benchmark 不代表真实 200 家任务的在线时延或成功率。
 - v1 批次保持历史语义，不用 v2 条件重新判定。
 

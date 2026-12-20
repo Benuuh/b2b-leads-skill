@@ -90,18 +90,32 @@ def test_t07_reprints():
     assert run(a,item('example.com','independent'))[1]['phone_status']=='cross_confirmed'
 
 
-def test_t08_conflict_and_human_confirmation():
+def test_t08_multiple_phones_are_all_listed():
+    s,row,ev,todo,_=run(page(NAME+' '+TEL),page(NAME+' '+OTHER_TEL,'alt.example.org'))
+    numbers=normalize('phone',TEL,'CN')[0],normalize('phone',OTHER_TEL,'CN')[0]
+    assert row['phone']=='\n'.join(sorted(numbers))
+    assert row['phone_status']=='multiple' and row['phone_reason_code']=='multiple_numbers_listed'
+    assert row['phone_purpose']=='multiple' and row['phone_next_action']=='none'
+    assert set(row['phone_evidence_ids'])=={e['evidence_id'] for e in ev}
+    assert 'phone' not in row['actions'] and 'phone' not in todo[0]['actions']
+    assert metrics(s['spec'],[row],[])['a_phone']['numerator']==1
+    # A business landline and a mobile number are both listed too.
+    _,mixed,_,_,_=run(page(f'{NAME} 电话 {TEL} 手机 {OTHER_TEL}'))
+    assert mixed['phone_status']=='multiple'
+    assert mixed['phone']=='\n'.join(sorted(numbers)) and len(mixed['phone_evidence_ids'])==2
+
+
+def test_t08_review_keeps_all_numbers_and_removes_disconnected_value():
     s,row,ev,_,_=run(page(NAME+' '+TEL),page(NAME+' '+OTHER_TEL,'alt.example.org'))
-    assert row['phone'] is None and row['phone_status']=='conflicting' and len(ev)==2
     item=dict(input_id='007', normalized_value=ev[0]['normalized_value'], field='phone',
-              purpose='business',authorized=True,record_id='review-1',verified_at=NOW.isoformat(),
-              verification_status='no_answer')
+              purpose=ev[0]['purpose'],authorized=True,record_id='review-1',verified_at=NOW.isoformat(),
+              verification_status='confirmed')
     review(s,[item],[],NOW)
-    assert project(s,[],NOW)[0][0]['phone_status']=='conflicting'
-    review(s,[dict(item,record_id='review-2',verification_status='confirmed')],[],NOW)
-    assert project(s,[],NOW)[0][0]['phone_status']=='verified'
-    review(s,[dict(item,record_id='review-3',verification_status='disconnected')],[],NOW)
-    assert project(s,[],NOW)[0][0]['phone']==ev[1]['normalized_value']
+    listed=project(s,[],NOW)[0][0]
+    assert listed['phone_status']=='multiple' and len(listed['phone'].split('\n'))==2
+    review(s,[dict(item,record_id='review-2',verification_status='disconnected')],[],NOW)
+    remaining=project(s,[],NOW)[0][0]
+    assert remaining['phone']==ev[1]['normalized_value'] and remaining['phone_status']=='observed'
 
 
 def test_t09_registered_address():

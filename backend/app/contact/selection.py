@@ -66,6 +66,19 @@ def choose(field, candidates, failures, *, second=False, restricted=False, reque
         choices[purpose].append(dict(value=value, status=status, reason_code=reason, next_action=action,
                                      evidence_ids=sorted(e['evidence_id'] for e in items),
                                      purpose=purpose, coefficient=strength))
+    if field == 'phone':
+        options = [option for matches in choices.values() for option in matches]
+        values = sorted({option['value'] for option in options})
+        if len(values) > 1:
+            # A company can have several equally valid public numbers.  Listing
+            # all of them is the delivery choice; do not turn that into a
+            # resolver task or discard every value while waiting for a "main"
+            # number.  Keep every eligible number's evidence and the strongest
+            # evidence coefficient.
+            return dict(value='\n'.join(values), status='multiple',
+                        reason_code='multiple_numbers_listed', next_action='none',
+                        evidence_ids=sorted({i for option in options for i in option['evidence_ids']}),
+                        purpose='multiple', coefficient=max(option['coefficient'] for option in options))
     ready = []
     for purpose, matches in choices.items():
         if purpose == 'registered' and 'office' in choices:

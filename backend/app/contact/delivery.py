@@ -175,6 +175,7 @@ def export(state, rules, now, directory, *, label='contact_enrich', sample=None)
                     definitions={'input_id':'原名单 ID','entity_id':'独立企业 ID','duplicate_of':'重复行代表 ID',
                                  'evidence_ids':'优先值证据','candidate_ids':'全部候选证据',
                                  'status':'字段状态','reason_code':'原因','next_action':'下一步',
+                                 'phone':'多个合格号码以换行分隔全部列出',
                                  'office':'办公地址','registered':'注册地址','null':'分母为零时为 N/A'},
                     review_sample=sample or [], tokens=None,
                     unexecuted=['自动外呼','发信'] + ([] if state['reviews'] else ['人工拨测']),

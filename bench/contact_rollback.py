@@ -54,7 +54,7 @@ def exercise(baseline):
             fingerprint=command(__file__,'--export',bundle,baseline).strip()
             summary.append(dict(version=caps['core_version'],release=marker['release_id'],
                                 legacy_cells_sha256=fingerprint,files=len(manifest['files'])))
-        assert summary[0]==summary[2] and summary[0]['version']=='2.9.2' and summary[1]['version']=='2.10.0'
+        assert summary[0]==summary[2] and summary[0]['version']=='2.9.2' and summary[1]['version']=='2.10.1'
         assert len({v['legacy_cells_sha256'] for v in summary})==1
         print(json.dumps(summary))
 
