@@ -136,6 +136,8 @@ New-Item -ItemType Directory -Force .runtime\b2b-leads | Out-Null
 
 `round-01.json` 不是关键词列表，而是**逐字段证据**：每一项事实/联系方式都要有来源 URL、页面摘录和采集时间。完整格式见 [证据合同](skills/b2b-leads/references/evidence-contract.md) 和 [控制器参考](skills/b2b-leads/references/controller.md)。
 
+例如，[GainVector 官网](https://www.gainvectorscm.com/) 列出了其在中国和东南亚提供的采购、生产、验货和物流等供应链管理服务，可作为核实企业服务范围的来源。
+
 ## Why B2B Leads
 
 研究模式依次核对企业身份、客群条件与公开渠道。
