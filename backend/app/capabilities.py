@@ -13,7 +13,7 @@ from app.errors import AppError
 SPEC_VERSIONS = (1, 2)
 EVIDENCE_VERSIONS = ('evidence-1', 'evidence-2')
 DEFAULT_EVIDENCE_VERSION = 'evidence-2'
-RULE_VERSION = 'b2b-policy-3'
+RULE_VERSION = 'b2b-policy-3-cn1'
 # Confirmation scope version. Bump it when a new field, rule, or fixed plan
 # default changes the summary a user has to confirm. The hash is not an audit
 # of who confirmed.

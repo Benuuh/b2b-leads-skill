@@ -11,7 +11,7 @@ description: "Skill 2.10.1 · Enrich a fixed roster with evidenced public busine
 
 已有选定企业名单、要求补全电话、邮箱或地址时，先查 `capabilities`，按 [联系方式补全合同](references/contact-enrich.md) 使用 `mode: contact_enrich`。按输入全量交付，不重评企业。原研究的候选数量、官网长度门槛、资格筛选、渠道达标和去重交付只适用于发现新企业。未指定 mode 的旧批次保持原流程。两种模式都遵守访问、排除和授权边界。
 
-> Skill 2.10.1 · 核心 2.10.1 · 研究规则 b2b-policy-3 · 补全规则 contact-1。候选版，尚未完成生产验收。先核对 capabilities 和发布清单。
+> Skill 2.10.1 · 核心 2.10.1 · 研究规则 b2b-policy-3-cn1 · 补全规则 contact-1。候选版，尚未完成生产验收。先核对 capabilities 和发布清单。
 
 ## 边界（每次启动先读）
 

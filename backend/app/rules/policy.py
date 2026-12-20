@@ -61,14 +61,33 @@ def _country_names(code):
                               getattr(record, 'common_name', None)) if item]
 
 
+CHINA_NAMES = ('中国', '中华人民共和国', '中華人民共和國')
+CHINA_PROVINCES = ('北京', '天津', '上海', '重庆', '河北', '山西', '辽宁', '吉林', '黑龙江',
+                   '江苏', '浙江', '安徽', '福建', '江西', '山东', '河南', '湖北', '湖南',
+                   '广东', '海南', '四川', '贵州', '云南', '陕西', '甘肃', '青海', '台湾',
+                   '内蒙古', '广西', '西藏', '宁夏', '新疆', '香港', '澳门')
+CHINA_LOCALITY = re.compile(
+    r'(?:^|(?<=[\s，。；：:、,;()（）/\\|]))[\u4e00-\u9fff]{2,8}?(?:省|市|自治区|特别行政区)'
+    r'(?=$|[\s，。；：:、,;()（）/\\|]|[\u4e00-\u9fff]{1,8}(?:区|县|镇|乡|街道|路|街|大道|号))')
+
+
 def country_supported(code, excerpt):
-    """A country fact needs the ISO code or the country's own name in the text."""
+    """A country fact needs the ISO code, the country's own name, or -- for CN -- a
+    Chinese administrative locality (China-only research would otherwise be
+    unable to evidence CN, because pycountry names are English-only)."""
     text = str(excerpt or '')
     code = str(code or '').upper()
     if not text or len(code) != 2:
         return False
     if re.search(r'(?<![A-Za-z])' + re.escape(code) + r'(?![A-Za-z])', text):
         return True
+    if code == 'CN':
+        if any(marker in text for marker in CHINA_NAMES):
+            return True
+        if any(name in text for name in CHINA_PROVINCES):
+            return True
+        if CHINA_LOCALITY.search(text):
+            return True
     folded = text.casefold()
     return any(name and re.search(r'(?<!\w)' + re.escape(name.casefold()) + r'(?!\w)', folded)
                for name in _country_names(code))
@@ -437,5 +456,4 @@ def policy_summary(spec, rule_version=None):
             'exclude_any': [item['id'] for item in policy.get('exclude_any') or []],
             'contact_policy': policy.get('contact_policy'),
             'derived_from': policy.get('derived_from', 'explicit')}
-
 

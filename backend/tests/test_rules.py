@@ -11,7 +11,7 @@ from app.rules.contacts import extract_company, validate_email, validate_phone
 from app.delivery.exporting import build_export
 from app.delivery.selection import filter_companies
 from app.capabilities import RULE_VERSION, capabilities
-from app.rules.policy import assess_policy, phrase_present, policy_summary
+from app.rules.policy import assess_policy, country_supported, phrase_present, policy_summary
 from app.schemas import parse_segment
 
 NOW = "2026-10-20T01:00:00Z"
@@ -636,9 +636,17 @@ def test_phrase_operator_is_registered_only_for_text_list_fields():
 
 
 def test_rule_version_advances_and_stored_runs_keep_their_frozen_label():
-    assert RULE_VERSION == "b2b-policy-3"
-    assert capabilities()["rule_version"] == "b2b-policy-3"
+    assert RULE_VERSION == "b2b-policy-3-cn1"
+    assert capabilities()["rule_version"] == "b2b-policy-3-cn1"
     spec = _phrase_spec("contains_any_phrase", ["patio"])
-    assert policy_summary(spec)["rule_version"] == "b2b-policy-3"
+    assert policy_summary(spec)["rule_version"] == "b2b-policy-3-cn1"
     assert policy_summary(spec, "b2b-policy-2")["rule_version"] == "b2b-policy-2"
 
+
+def test_cn1_country_evidence_accepts_locality_without_generic_word_false_positives():
+    assert country_supported("CN", "浙江省宁波市鄞州区某物流有限公司")
+    assert country_supported("CN", "宁波市鄞州区某物流有限公司")
+    assert country_supported("CN", "中华人民共和国某物流有限公司")
+    assert not country_supported("CN", "我们参加展会开拓市场")
+    assert not country_supported("CN", "本公司专注城市配送")
+    assert not country_supported("CN", "我们服务全国市场")

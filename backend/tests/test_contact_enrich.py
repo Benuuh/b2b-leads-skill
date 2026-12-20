@@ -166,7 +166,7 @@ def test_t13_no_leak():
 def test_t14_legacy_mode():
     from app.schemas import parse_segment
     from app.capabilities import RULE_VERSION
-    assert RULE_VERSION=='b2b-policy-3'
+    assert RULE_VERSION=='b2b-policy-3-cn1'
     # Contact fields cannot accidentally get into legacy research.
     with pytest.raises((AppError,ValueError)):
         parse_segment(TASK)

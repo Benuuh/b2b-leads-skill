@@ -270,7 +270,7 @@ bench/                  合成 cohort 的 A/B 基准原始结果
 .\.venv\Scripts\python.exe -m pytest backend/tests -q
 ```
 
-2.10.1 候选版在独立的 UTC PostgreSQL 测试环境通过 579 项测试，其中 31 项覆盖名单补全。数据库测试使用临时 `sca_test_*` 数据库。没有 PostgreSQL 配置时会跳过部分用例，跳过项不计为通过。
+2.10.1 候选版在独立的 UTC PostgreSQL 测试环境通过 580 项测试，其中 31 项覆盖名单补全。数据库测试使用临时 `sca_test_*` 数据库。没有 PostgreSQL 配置时会跳过部分用例，跳过项不计为通过。
 
 数据库不可用时明确报错；不会回退到 SQLite。已有旧表的数据库会被拒绝，不重置旧迁移。默认业务库为 `sca_skill_v2`，工件目录为 `data/skill-v2/`（或 `SCA_ARTIFACT_ROOT`）。
 
