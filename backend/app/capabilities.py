@@ -294,6 +294,7 @@ def capabilities():
     from app.release import CORE_VERSION, SKILL_VERSION
     from app.secrets import secrets_status
     from app.contact.contract import RULE, WEIGHTS, SOURCES, STATUS, FAILURES
+    from app.discovery import registry as discovery_registry
     return {
         'contact_enrich': {'command': 'contact-enrich', 'mode': 'contact_enrich',
                            'fields': list(WEIGHTS), 'weights': dict(WEIGHTS), 'rule_version': RULE,
@@ -314,6 +315,25 @@ def capabilities():
         # implement shared-directory budgets, JS rendering, new country rules,
         # or Southeast Asia sources.
         'discovery_limitations': dict(EVIDENCE_LIMITS),
+        'discovery': {
+            'registry_version': discovery_registry.DISCOVERY_REGISTRY_VERSION,
+            'plan_version': discovery_registry.DISCOVERY_PLAN_VERSION,
+            'record_kinds': ['entity', 'market_stat', 'event'],
+            'sources': {source_id: discovery_registry.public_metadata(source_id)
+                        for source_id in discovery_registry.SOURCE_IDS},
+            'source_status_semantics': {
+                'supported': '静态注册表声明可用',
+                'configured': '当前环境凭据满足要求',
+                'returned': '该批次最近一次 discover 是否成功返回（看 sources --run）',
+            },
+            'candidate_link_field': 'discovery_links',
+            'candidate_link_limit': 20,
+            'import_table': {'command': 'import-table', 'formats': ['csv', 'xlsx'],
+                             'templates': ['outdoor_retailer_buyers', 'canada_importers']},
+            'plan_outputs': ['brief.discovery_plan', 'discover --plan'],
+            'note': ('entity 进未核实池；market_stat 与 event 单独保存。'
+                     'discovery_links 只写出处关联，不参与资格判断，也不替代逐字段证据。'),
+        },
         'identity_version': IDENTITY_VERSION,
         'channel_policy_version': CHANNEL_POLICY_VERSION,
         'metrics_version': METRICS_VERSION,

@@ -218,13 +218,22 @@ def export(run_id, format='xlsx', export_key=None, filters=None, channels=None):
                                   stats=run.stats_json or {}, started_at=run.created_at,
                                   finished_at=run.finished_at, exported=len(projection), now=now)
         manifest['run_report'] = run_report
+        discovery_sheets = []
+        if projection:
+            from app.discovery.links import optional_sheets
+            outcome_map = ((run.stats_json or {}).get('discovery') or {}).get('outcomes') or {}
+            discovery_sheets = optional_sheets(
+                session, run.id, [item['company_id'] for item in projection],
+                {item['company_id']: item.get('company_name') or '' for item in projection},
+                outcomes=outcome_map)
         data, filename, media_type, manifest = build_export(records, manifest, format=format,
             mode='balanced', language='zh', suppressions=suppressed,
             now=now, delivery_only=True, delivery_limit=run.spec_json['quantity'],
             metrics_context=_metrics_context(session, run, now,
                                              projection=projection_context, prepared=prepared),
             policy=policy, identity_version=identity, filters=filters, channels=channels,
-            selected=projection, eligible_delivery=eligible_count)
+            selected=projection, eligible_delivery=eligible_count,
+            extra_sheets=discovery_sheets)
         if len(data) > 100 * 1024 ** 2:
             raise AppError('EXPORT_TOO_LARGE', '导出超过 100 MiB，请缩小批次')
         ref, digest = put(data, 'xlsx' if format == 'xlsx' else 'zip')

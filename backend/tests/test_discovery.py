@@ -82,7 +82,7 @@ def test_discover_is_idempotent_per_source_ref(run_id, fake_adapter):
 
 
 def test_discover_empty_source_is_not_failure(run_id, fake_adapter):
-    result = service.discover(run_id, 'eurostat_comext')
+    result = service.discover(run_id, 'eurostat_comext', hs='940179')
     assert result['stored'] == 0
     assert result['failure']['code'] == 'source_empty'
 
@@ -96,9 +96,7 @@ def test_all_sources_fail_marks_partial_no_source(run_id, monkeypatch):
     def broken(query):
         raise ConnectionError('network down')
     for name in service.adapter_module.SOURCES:
-        monkeypatch.setattr(service.adapter_module, name.replace('eu_ted', 'discover_eu_ted')
-                            .replace('eurostat_comext', 'discover_eurostat_comext')
-                            .replace('google_places', 'discover_google_places'), broken)
+        monkeypatch.setattr(service.adapter_module, 'discover_' + name, broken)
     result = service.discover_all(run_id, limit=5)
     assert result['partial_no_source'] is True and result['stored'] == 0
     with transaction() as session:

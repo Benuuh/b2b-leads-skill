@@ -156,6 +156,9 @@ class ProspectSourceCandidate(Record, Base):
 
     硬约束：这里不是候选公司。不进合格计数、不进去重池；
     只有 agent 带 evidence ``advance`` 之后才进入正式候选。
+
+    multisource-1 adds provenance/role metadata while keeping the entity
+    pool separate from market statistics and source events.
     """
     __tablename__ = 'prospect_source_candidates'
     run_id: Mapped[str] = mapped_column(ForeignKey('skill_runs.id', ondelete='CASCADE'), index=True)
@@ -168,6 +171,85 @@ class ProspectSourceCandidate(Record, Base):
     status: Mapped[str] = mapped_column(String(20), default='pending', index=True)
     reject_reason: Mapped[str | None] = mapped_column(Text)
     raw_json: Mapped[dict] = mapped_column(JSONB, default=dict)
+    record_kind: Mapped[str] = mapped_column(String(20), default='entity', server_default='entity')
+    role: Mapped[str | None] = mapped_column(String(80))
+    region: Mapped[str | None] = mapped_column(String(255))
+    identity_key: Mapped[str | None] = mapped_column(String(128))
+    source_url: Mapped[str | None] = mapped_column(Text)
+    collected_at: Mapped[object | None] = mapped_column(DateTime(timezone=True))
+    dataset_version: Mapped[str | None] = mapped_column(String(120))
+    query_hash: Mapped[str | None] = mapped_column(String(64))
+    fields_json: Mapped[dict] = mapped_column(JSONB, default=dict)
+    __table_args__ = (
+        UniqueConstraint('run_id', 'source', 'source_ref', name='uq_prospect_source_candidate_ref'),
+    )
+
+
+class ProspectMarketStat(Record, Base):
+    """Aggregate trade statistics. Never an enterprise candidate and never counted."""
+    __tablename__ = 'prospect_market_stats'
+    run_id: Mapped[str] = mapped_column(ForeignKey('skill_runs.id', ondelete='CASCADE'), index=True)
+    source: Mapped[str] = mapped_column(String(40))
+    source_ref: Mapped[str] = mapped_column(Text)
+    metric: Mapped[str] = mapped_column(Text)
+    value: Mapped[float | None] = mapped_column(Float)
+    unit: Mapped[str | None] = mapped_column(String(40))
+    geography: Mapped[str | None] = mapped_column(String(64))
+    partner: Mapped[str | None] = mapped_column(String(64))
+    product_code: Mapped[str | None] = mapped_column(String(20))
+    period: Mapped[str | None] = mapped_column(String(20))
+    label: Mapped[str | None] = mapped_column(Text)
+    source_url: Mapped[str | None] = mapped_column(Text)
+    collected_at: Mapped[object | None] = mapped_column(DateTime(timezone=True))
+    dataset_version: Mapped[str | None] = mapped_column(String(120))
+    query_hash: Mapped[str | None] = mapped_column(String(64))
+    fields_json: Mapped[dict] = mapped_column(JSONB, default=dict)
+    __table_args__ = (
+        UniqueConstraint('run_id', 'source', 'source_ref', name='uq_prospect_market_stat_ref'),
+    )
+
+
+class ProspectSourceEvent(Record, Base):
+    """A tender/award/recall event with named parties and their roles."""
+    __tablename__ = 'prospect_source_events'
+    run_id: Mapped[str] = mapped_column(ForeignKey('skill_runs.id', ondelete='CASCADE'), index=True)
+    source: Mapped[str] = mapped_column(String(40))
+    source_ref: Mapped[str] = mapped_column(Text)
+    event_type: Mapped[str | None] = mapped_column(String(80))
+    event_year: Mapped[int | None] = mapped_column(Integer)
+    event_date: Mapped[str | None] = mapped_column(String(40))
+    title: Mapped[str | None] = mapped_column(Text)
+    parties_json: Mapped[list] = mapped_column(JSONB, default=list)
+    source_url: Mapped[str | None] = mapped_column(Text)
+    collected_at: Mapped[object | None] = mapped_column(DateTime(timezone=True))
+    dataset_version: Mapped[str | None] = mapped_column(String(120))
+    query_hash: Mapped[str | None] = mapped_column(String(64))
+    fields_json: Mapped[dict] = mapped_column(JSONB, default=dict)
+    __table_args__ = (
+        UniqueConstraint('run_id', 'source', 'source_ref', name='uq_prospect_source_event_ref'),
+    )
+
+
+class ProspectCompanySourceLink(Record, Base):
+    """Batch-scoped provenance link from a source record to an admitted company.
+
+    The company id is the candidate's future ``skill_companies.id``. Links are
+    written atomically when the company row is completed, so a link can only
+    exist for a company that passed the existing evidence admission path.
+    """
+    __tablename__ = 'prospect_company_source_links'
+    run_id: Mapped[str] = mapped_column(ForeignKey('skill_runs.id', ondelete='CASCADE'), index=True)
+    company_id: Mapped[str] = mapped_column(String(80), index=True)
+    source: Mapped[str] = mapped_column(String(40))
+    source_ref: Mapped[str] = mapped_column(Text)
+    candidate_id: Mapped[str | None] = mapped_column(String(80))
+    role: Mapped[str | None] = mapped_column(String(80))
+    linked_at: Mapped[object] = mapped_column(DateTime(timezone=True), default=utcnow)
+    evidence_json: Mapped[dict] = mapped_column(JSONB, default=dict)
+    __table_args__ = (
+        UniqueConstraint('run_id', 'company_id', 'source', 'source_ref',
+                         name='uq_prospect_company_source_link'),
+    )
 
 
 class PageReservation(Record, Base):

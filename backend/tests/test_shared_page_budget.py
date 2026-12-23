@@ -298,11 +298,12 @@ def test_upgrade_from_003_is_additive_and_downgrade_is_refused(clean_db):
         connection.execute(text('DROP TABLE skill_page_reservations'))
         connection.execute(text("UPDATE alembic_version SET version_num='skill_v2_003'"))
     from app import persistence
-    assert persistence.initialize()['schema_revision'] == 'skill_v2_004'
+    assert persistence.initialize()['schema_revision'] == 'skill_v2_005'
     with persistence.engine().connect() as connection:
-        assert connection.scalar(text('SELECT version_num FROM alembic_version')) == 'skill_v2_004'
+        assert connection.scalar(text('SELECT version_num FROM alembic_version')) == 'skill_v2_005'
         assert 'skill_page_reservations' in inspect(connection).get_table_names()
         assert 'prospect_source_candidates' in inspect(connection).get_table_names()
+        assert 'prospect_market_stats' in inspect(connection).get_table_names()
     assert runs.status('kept')['spec_version'] == 2
     with pytest.raises(AppError) as exc:
         refuse_automatic_collection('kept')
@@ -327,5 +328,5 @@ def test_alembic_upgrade_from_003_creates_only_the_budget_table(clean_db):
                              'upgrade', 'head'], env=env, cwd=ROOT, capture_output=True, timeout=60)
     assert result.returncode == 0, result.stderr.decode(errors='replace')
     with persistence.engine().connect() as connection:
-        assert connection.scalar(text('SELECT version_num FROM alembic_version')) == 'skill_v2_004'
+        assert connection.scalar(text('SELECT version_num FROM alembic_version')) == 'skill_v2_005'
         assert 'skill_page_reservations' in inspect(connection).get_table_names()

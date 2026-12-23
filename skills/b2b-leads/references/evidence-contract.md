@@ -38,6 +38,12 @@ append 的每个候选必须写明观测到的企业身份与事实。未知正�
 
 版本化事实字段：`headquarters_country`、`registered_country`、`operating_countries`、`business_models`、`offering_products`、`offering_services`、`customer_industries`、`entity_relationship`、`parent_company`、`aliases`、`extensions`。`aliases`, 形如 `[{"name": "...", "source_url": "...", "source_excerpt": "...", "retrieved_at": "..."}]`，只有同时提到企业名与别名的观察才能用于归并。
 
+## 来源记录关联（multisource-1）
+
+`discover` / `import-table` 生成的是未核实来源记录，不是资格证据。候选可以用一个可选字段 `discovery_links` 指回本批次 `discover --list` 得到的 `psc_...` 来源记录 id（最多 20 个、自动去重）。合法 id 在 `advance` 通过后，核心在企业 Company 行创建的同一事务写入 `prospect_company_source_links`；它只做出处和渠道贡献，不改变任何资格、渠道或计数规则。
+
+`discovery_links` 指向的记录必须来自同一 run；`market_stat` 不是企业，也不会成为链接目标。官网事实仍需逐条 `sources` 观察。来源表里的类别、年份、原产国或 `event` 里的历史角色不能直接写成当前的资格事实。
+
 ## 观察规则
 
 - 每条事实与渠道都需要独立观察：完整 URL、来源类型、原文摘录、带时区采集时间、方法；表单还需 `form_fields` 中的回复与留言输入。

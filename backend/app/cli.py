@@ -102,10 +102,12 @@ def parser():
     remove.add_argument("--id", required=True)
     discover = commands.add_parser("discover", help="从公开数据源批量拉取未核实候选；不进合格计数（§3.1）")
     discover.add_argument("--run", required=True)
-    discover.add_argument("--source", choices=("eu_ted", "eurostat_comext", "google_places", "all"),
-                          default="all")
+    from app.discovery import registry as discovery_registry
+    discover.add_argument("--source", choices=discovery_registry.source_ids_or_all(), default="all")
     discover.add_argument("--limit", type=int, default=50)
     discover.add_argument("--list", action="store_true", help="查看未核实池（分页）")
+    discover.add_argument("--kind", choices=("entity", "market_stat", "event"), default="entity",
+                          help="与 --list 搭配：查看企业待核池、市场统计或事件")
     discover.add_argument("--cursor", help="--list 的下一页游标")
     discover.add_argument("--reject", help="拒绝未核实候选（按 id）")
     discover.add_argument("--verify", help="核实通过未核实候选（按 id）")
@@ -114,7 +116,35 @@ def parser():
     discover.add_argument("--reason", help="--reject 的原因；必填，空串报错")
     discover.add_argument("--legacy-search", action="store_true",
                           help="降级模式：跳过所有 adapter，回到人工发现流程（§3.6）")
-    commands.add_parser("sources", help="各数据源可用性与凭据状态")
+    discover.add_argument("--plan", action="store_true",
+                          help="显示本批次的来源计划（冻结版与当前注册表状态）；不调用来源")
+    discover.add_argument("--hs", help="商品编码（HS 4-6 位）；统计源必需，未指定时跳过统计源")
+    discover.add_argument("--partner", help="原产国 ISO2 或加拿大 CID 数字代码")
+    discover.add_argument("--year", type=int, help="数据年份（加拿大 CID 页面年份校验）")
+    discover.add_argument("--category", help="来源表格类别筛选，例如 'CAMP & HIKE'")
+    sources_parser = commands.add_parser("sources", help="各数据源支持/已配置/本次返回状态")
+    sources_parser.add_argument("--run", help="带上批次可看最近一次 discover 的成功返回状态")
+    import_table = commands.add_parser("import-table",
+                                        help="导入 CSV/XLSX 公开表格为来源记录；必须提供完整出处")
+    import_table.add_argument("--run", required=True)
+    import_table.add_argument("--file", required=True, type=Path)
+    import_table.add_argument("--source", required=True, choices=discovery_registry.source_ids())
+    import_table.add_argument("--source-url", required=True)
+    import_table.add_argument("--collected-at", required=True,
+                              help="采集时间，带时区 ISO 时间")
+    import_table.add_argument("--filter", required=True,
+                              help="来源筛选条件；COLUMN=v1|v2;COLUMN2=v 会同时作为精确行筛选")
+    import_table.add_argument("--template", choices=tuple(("outdoor_retailer_buyers",
+                                                             "canada_importers")) + (),
+                              help="按已注册表头模板映射字段；不传则按 --source 同名模板")
+    import_table.add_argument("--mapping", type=Path, help="JSON 对象：字段 -> 列名（通用映射）")
+    import_table.add_argument("--sheet", help="XLSX 工作表名；默认第一个")
+    import_table.add_argument("--dataset-version", help="数据集版本标签；默认模板:日期:文件哈希前缀")
+    import_table.add_argument("--role", help="来源角色；默认取来源注册表的角色")
+    import_table.add_argument("--limit", type=int, default=5000)
+    import_table.add_argument("--hs", help="写入行字段的 HS 编码（如加拿大 CID 模板）")
+    import_table.add_argument("--partner", help="写入行字段的原产国")
+    import_table.add_argument("--year", type=int, help="写入行字段的数据年份")
     delete = commands.add_parser("delete-company")
     delete.add_argument("--id", required=True)
     maintenance = commands.add_parser("maintenance", help="默认只预览过期数据清理")
@@ -210,23 +240,44 @@ def dispatch(args):
         return {"items": runs.list_runs()}
     if args.command == "sources":
         from app.discovery import service
-        return service.sources_status()
+        return service.sources_status(args.run)
     if args.command == "discover":
         from app.discovery import service
+        if args.plan:
+            return service.discovery_plan(args.run)
         if args.legacy_search:
             return service.enable_legacy(args.run)
         if args.list:
-            return service.list_candidates(args.run, source=args.source if args.source != 'all' else None,
-                                           status=None, cursor=args.cursor, limit=args.limit)
+            source = args.source if args.source != 'all' else None
+            if args.kind == 'market_stat':
+                return service.list_market_stats(args.run, source=source, cursor=args.cursor,
+                                                 limit=args.limit)
+            if args.kind == 'event':
+                return service.list_events(args.run, source=source, cursor=args.cursor,
+                                           limit=args.limit)
+            return service.list_candidates(args.run, source=source, status=None,
+                                           cursor=args.cursor, limit=args.limit)
         if args.reject:
             return service.reject_candidate(args.run, args.reject, args.reason)
         if args.verify:
             return service.verify_candidate(args.run, args.verify)
         if args.explain:
             return service.explain_envelope(args.run, args.explain, confirmed=args.yes)
+        params = {'hs': args.hs, 'partner': args.partner, 'year': args.year,
+                  'category': args.category}
         if args.source == "all":
-            return service.discover_all(args.run, limit=args.limit)
-        return service.discover(args.run, args.source, limit=args.limit)
+            return service.discover_all(args.run, limit=args.limit, **params)
+        return service.discover(args.run, args.source, limit=args.limit, **params)
+    if args.command == "import-table":
+        from app.discovery.table_import import import_table
+        mapping = read_json(args.mapping) if args.mapping else None
+        return import_table(args.run, args.file, source=args.source, source_url=args.source_url,
+                            collected_at=args.collected_at, filters=args.filter,
+                            template=args.template, mapping=mapping, sheet=args.sheet,
+                            dataset_version=args.dataset_version, role=args.role,
+                            limit=args.limit,
+                            extra_fields={'hs': args.hs, 'partner': args.partner,
+                                          'year': args.year})
     if args.command == "create":
         return runs.create(args.run, raw_create_spec, confirm_hash=prepared_create['confirm_hash'])
     if args.command == "append":

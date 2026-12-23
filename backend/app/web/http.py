@@ -20,7 +20,10 @@ from .security import normalize_url, validate_public_url as _validate_public_url
 from .observation import observation_context, observe_http, observe_lookup, current_host_limiter
 from .parsing import parsed_html
 
-USER_AGENT = 'PublicB2BResearchBot/1.0 (public business research; no login)'
+# A Mozilla-compatible form is conventional for well-behaved bots; some
+# government sites (notably ised-isde.canada.ca) return HTTP 500 to a
+# robots.txt request whose UA lacks that prefix. The identity is still explicit.
+USER_AGENT = 'Mozilla/5.0 (compatible; PublicB2BResearch/1.0; public business research; no login)'
 MAX_RESPONSE_BYTES = 2 * 1024 * 1024
 MAX_REDIRECTS = 4
 _DEADLINE = ContextVar('b2b_request_deadline', default=None)

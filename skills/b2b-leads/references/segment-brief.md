@@ -1,6 +1,6 @@
 # 客群确认（segment brief）
 
-新建研究批次在 `create` 之前必须确认客群。已有企业名单走 [联系方式补全](contact-enrich.md)，使用 `contact-enrich create` 读取输入快照。2.10.1 为候选版本，尚未验证生产时效或全自动目录采集。
+新建研究批次在 `create` 之前必须确认客群。已有企业名单走 [联系方式补全](contact-enrich.md)，使用 `contact-enrich create` 读取输入快照。2.12.1 为候选版本，尚未验证生产时效或全自动目录采集。
 
 ## 命令
 
@@ -105,6 +105,6 @@ Skill 把完整的 `confirmation_summary`（`fields`、`sections`、`spec_hash`�
 - 无自动 JS 渲染（`automatic_js_rendering=unavailable`）
 - 共享目录页面预算合同 `shared-page-budget-1` 只对冻结了它的新 v2 批次记账。预算可用不等于目录自动采集可用（`automatic_shared_directory_collection=unavailable`），也不等于自动 JS 渲染可用。没有该合同的批次拒绝自动共享目录采集
 - 国家证据仍是旧版字面匹配（`country_evidence=legacy_literal_matching`）
-- 结构化发现源未覆盖东南亚（`structured_discovery_southeast_asia=not_covered`）；三源不可用时走 `legacy-search`
+- 结构化发现源未覆盖东南亚（`structured_discovery_southeast_asia=not_covered`）；已注册来源都不可用时走 `legacy-search`
 
 目标数量、候选上限和初始 8 小时只是冻结的预算。确认步骤不承诺找满、做完或校准指标已经达标。搜索不可用、域名阻断或 JS 空正文不是「市场上没有公司」。

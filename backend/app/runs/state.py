@@ -83,10 +83,17 @@ def append(run_id, candidates, chunk_id=None, checkpoint=None, external_tool_usa
                     old = matches[0]
             if old:
                 admission['duplicates'] += 1
+                from app.discovery.links import record_links
+                new_links = candidate.get('discovery_links') or []
                 if old.state != 'queued' or old.attempt:
+                    if new_links and old.output_json.get('company_id'):
+                        record_links(session, run.id, old.output_json['company_id'], new_links)
                     admission['skipped'] += 1
                     continue
                 prior = deepcopy(old.input_json)
+                if new_links:
+                    prior['discovery_links'] = list(dict.fromkeys(
+                        [*(prior.get('discovery_links') or []), *new_links]))[:20]
                 refs = prior.setdefault('sources', [])
                 source = {key: deepcopy(value) for key, value in candidate.items()
                           if key not in {'sources', 'conflicts', 'company_id'}}
@@ -523,6 +530,8 @@ def _complete(task, result, pages, error, elapsed, operation_id):
                 data_json=result, expires_at=now + timedelta(days=int(os.getenv('B2B_CONTACT_RETENTION_DAYS', '365'))))
             session.add(company)
             session.flush()
+            from app.discovery.links import record_links
+            record_links(session, run.id, company.id, task['input'].get('discovery_links'))
             for page in pages:
                 ref, digest = put(json.dumps(page, ensure_ascii=False, default=str).encode(), 'json')
                 session.add(Snapshot(id=uid('snapshot'), run_id=run.id, company_id=company.id,
@@ -1109,6 +1118,8 @@ def extend_research(run_id, hours, operation_key, expected_version=None):
 
 
 def _delete_company(session, row):
+    from app.discovery.links import delete_company_links
+    delete_company_links(session, row.id)
     for snapshot in session.scalars(select(Snapshot).where(Snapshot.company_id == row.id)):
         queue_artifact_delete(session, snapshot.artifact_ref)
     for job in session.scalars(select(Job).where(Job.run_id == row.run_id)):

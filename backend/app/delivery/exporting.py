@@ -64,7 +64,7 @@ def build_export(companies: list, manifest: dict, *, format="xlsx", mode="balanc
                  fields=None, language="en", suppressions=None, metrics_context=None, now=None,
                  delivery_only=False, delivery_limit=None, policy=None,
                  identity_version="legacy", channels=None, selected=None,
-                 eligible_delivery=None) -> tuple[bytes, str, str, dict]:
+                 eligible_delivery=None, extra_sheets=None) -> tuple[bytes, str, str, dict]:
     if manifest.get("demo_only") or any(company.get("demo_only") for company in companies):
         raise ValueError("演示批次不能作为正式获客名单导出")
     current = now or (metrics_context or {}).get("as_of") or manifest.get("generated_at") or datetime.now(timezone.utc)
@@ -108,6 +108,10 @@ def build_export(companies: list, manifest: dict, *, format="xlsx", mode="balanc
                  "coverage_semantics": "legacy_output_nonempty_ratio; use metrics.batch_metrics.coverage for business acceptance",
                  "metrics": metrics,
                  "warnings": list(manifest.get("warnings", [])) + (["个人商务数据仅用于合法 B2B 联系；推测和未验证邮箱不代表可达；过期数据已标记 stale。"] if any(c.get("inferred") or c.get("email_status") in {"unverified", "unknown", "risky"} or set(c.get("tags", [])) & {"personal_business", "stale"} for c in contacts) else [])}
+    if extra_sheets:
+        completed["discovery_sheets"] = [sheet["name"] for sheet in extra_sheets]
+        completed["discovery_row_counts"] = {sheet["name"]: len(sheet.get("rows") or [])
+                                              for sheet in extra_sheets}
     # Common aliases keep consumers simple while row_counts remains authoritative.
     if delivery_only:
         completed["delivery"] = {"policy_version": DELIVERY_POLICY_VERSION,
@@ -137,6 +141,21 @@ def build_export(companies: list, manifest: dict, *, format="xlsx", mode="balanc
                 cell.fill = PatternFill("solid", fgColor="183E54")
             for index, column in enumerate(columns, 1):
                 sheet.column_dimensions[get_column_letter(index)].width = min(55, max(18, len(headers.get(column, column)) + 4))
+        for extra in extra_sheets or []:
+            sheet = workbook.create_sheet(extra['name'])
+            columns = extra['columns']
+            sheet_headers = extra.get('headers') or {}
+            sheet.append([sheet_headers.get(column, column) for column in columns])
+            for row in extra.get('rows') or []:
+                sheet.append([safe_cell(row.get(column)) for column in columns])
+            sheet.freeze_panes = "A2"
+            sheet.auto_filter.ref = sheet.dimensions
+            for cell in sheet[1]:
+                cell.font = Font(bold=True, color="FFFFFF")
+                cell.fill = PatternFill("solid", fgColor="183E54")
+            for index, column in enumerate(columns, 1):
+                sheet.column_dimensions[get_column_letter(index)].width = min(
+                    55, max(18, len(sheet_headers.get(column, column)) + 4))
         sheet = workbook.create_sheet("Manifest")
         sheet.append(["项目" if headers else "key", "内容" if headers else "value"])
         for key, value in completed.items():
@@ -155,5 +174,13 @@ def build_export(companies: list, manifest: dict, *, format="xlsx", mode="balanc
             writer.writerow([headers.get(column, column) for column in columns])
             writer.writerows([safe_cell(row.get(column)) for column in columns] for row in rows)
             archive.writestr(name.lower() + ".csv", text.getvalue().encode("utf-8-sig"))
+        for extra in extra_sheets or []:
+            text = io.StringIO(newline="")
+            writer = csv.writer(text, lineterminator="\r\n")
+            writer.writerow([extra.get('headers', {}).get(column, column)
+                             for column in extra['columns']])
+            writer.writerows([safe_cell(row.get(column)) for column in extra['columns']]
+                             for row in extra.get('rows') or [])
+            archive.writestr(extra['name'] + ".csv", text.getvalue().encode("utf-8-sig"))
         archive.writestr("manifest.json", json.dumps(completed, ensure_ascii=False, indent=2, default=str).encode("utf-8"))
     return stream.getvalue(), f"b2b_{batch_name}.zip", "application/zip", completed

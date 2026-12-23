@@ -1,0 +1,462 @@
+{
+ "errCode": 0,
+ "errMsg": "success",
+ "result": {
+  "itemList": [
+   {
+    "id": "1446114679",
+    "code": "1446114679",
+    "shopNo": "1446114679",
+    "name": "金华市希能折叠桌制造有限公司",
+    "tagDescList": [
+     "多届参展企业"
+    ],
+    "session": "140",
+    "isOfflineEnterprise": "Y",
+    "isPremiumSupplier": "N",
+    "isvip": "N",
+    "isMultipleExhibit": "Y",
+    "isBrandEnterprise": "N",
+    "isAeo": null,
+    "isNewHighTechEnterprise": null,
+    "natEntTechCenter": null,
+    "vipType": "11",
+    "offlineShops": [
+     {
+      "period": "2",
+      "areas": [
+       {
+        "areaCode": "HD07",
+        "areaName": "家具",
+        "booth": {
+         "session": "140",
+         "period": "2",
+         "booth": "9.3K17-18",
+         "areaName": "家具"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "id": "1439214047",
+    "code": "1439214047",
+    "shopNo": "1439214047",
+    "name": "佛山市晖而莱进出口有限公司",
+    "tagDescList": [
+     "CF奖获奖企业",
+     "多届参展企业"
+    ],
+    "session": "140",
+    "isOfflineEnterprise": "Y",
+    "isPremiumSupplier": "N",
+    "isvip": "N",
+    "isMultipleExhibit": "Y",
+    "isBrandEnterprise": "N",
+    "isAeo": null,
+    "isNewHighTechEnterprise": null,
+    "natEntTechCenter": null,
+    "vipType": "11",
+    "offlineShops": [
+     {
+      "period": "2",
+      "areas": [
+       {
+        "areaCode": "GI03",
+        "areaName": "礼品及赠品",
+        "booth": {
+         "session": "140",
+         "period": "2",
+         "booth": "20.2I30",
+         "areaName": "礼品及赠品"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "id": "1846746041",
+    "code": "1846746041",
+    "shopNo": "1846746041",
+    "name": "兰溪乾源工贸有限公司",
+    "tagDescList": [
+     "多届参展企业"
+    ],
+    "session": "140",
+    "isOfflineEnterprise": "Y",
+    "isPremiumSupplier": "N",
+    "isvip": "N",
+    "isMultipleExhibit": "Y",
+    "isBrandEnterprise": "N",
+    "isAeo": null,
+    "isNewHighTechEnterprise": null,
+    "natEntTechCenter": null,
+    "vipType": "11",
+    "offlineShops": [
+     {
+      "period": "3",
+      "areas": [
+       {
+        "areaCode": "OF03",
+        "areaName": "体育及旅游休闲用品",
+        "booth": {
+         "session": "140",
+         "period": "3",
+         "booth": "12.1C15-16",
+         "areaName": "体育及旅游休闲用品"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "id": "2254822474",
+    "code": "2254822474",
+    "shopNo": "2254822474",
+    "name": "绍兴宜格休闲用品有限公司",
+    "tagDescList": [],
+    "session": "140",
+    "isOfflineEnterprise": "Y",
+    "isPremiumSupplier": "N",
+    "isvip": "N",
+    "isMultipleExhibit": "N",
+    "isBrandEnterprise": "N",
+    "isAeo": null,
+    "isNewHighTechEnterprise": null,
+    "natEntTechCenter": null,
+    "vipType": "11",
+    "offlineShops": [
+     {
+      "period": "3",
+      "areas": [
+       {
+        "areaCode": "OF03",
+        "areaName": "体育及旅游休闲用品",
+        "booth": {
+         "session": "140",
+         "period": "3",
+         "booth": "13.1H21-22",
+         "areaName": "体育及旅游休闲用品"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "id": "2385034602",
+    "code": "2385034602",
+    "shopNo": "2385034602",
+    "name": "台州市鼎翔休闲用品有限公司",
+    "tagDescList": [],
+    "session": "140",
+    "isOfflineEnterprise": "Y",
+    "isPremiumSupplier": "N",
+    "isvip": "N",
+    "isMultipleExhibit": "N",
+    "isBrandEnterprise": "N",
+    "isAeo": null,
+    "isNewHighTechEnterprise": null,
+    "natEntTechCenter": null,
+    "vipType": "11",
+    "offlineShops": [
+     {
+      "period": "3",
+      "areas": [
+       {
+        "areaCode": "OF03",
+        "areaName": "体育及旅游休闲用品",
+        "booth": {
+         "session": "140",
+         "period": "3",
+         "booth": "12.1G28",
+         "areaName": "体育及旅游休闲用品"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "id": "1285702414",
+    "code": "1285702414",
+    "shopNo": "1285702414",
+    "name": "浙江鸿翔云彩休闲用品有限公司",
+    "tagDescList": [
+     "多届参展企业"
+    ],
+    "session": "140",
+    "isOfflineEnterprise": "Y",
+    "isPremiumSupplier": "N",
+    "isvip": "N",
+    "isMultipleExhibit": "Y",
+    "isBrandEnterprise": "N",
+    "isAeo": null,
+    "isNewHighTechEnterprise": null,
+    "natEntTechCenter": null,
+    "vipType": "11",
+    "offlineShops": [
+     {
+      "period": "3",
+      "areas": [
+       {
+        "areaCode": "OF03",
+        "areaName": "体育及旅游休闲用品",
+        "booth": {
+         "session": "140",
+         "period": "3",
+         "booth": "12.1E10，12.1D34-36",
+         "areaName": "体育及旅游休闲用品"
+        }
+       }
+      ]
+     },
+     {
+      "period": "2",
+      "areas": [
+       {
+        "areaCode": "HD07",
+        "areaName": "家具",
+        "booth": {
+         "session": "140",
+         "period": "2",
+         "booth": "10.3L04",
+         "areaName": "家具"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "id": "1553019368",
+    "code": "1553019368",
+    "shopNo": "1553019368",
+    "name": "永康市青沐工贸有限公司",
+    "tagDescList": [
+     "CF奖获奖企业",
+     "多届参展企业"
+    ],
+    "session": "140",
+    "isOfflineEnterprise": "Y",
+    "isPremiumSupplier": "N",
+    "isvip": "N",
+    "isMultipleExhibit": "Y",
+    "isBrandEnterprise": "N",
+    "isAeo": null,
+    "isNewHighTechEnterprise": null,
+    "natEntTechCenter": null,
+    "vipType": "11",
+    "offlineShops": [
+     {
+      "period": "3",
+      "areas": [
+       {
+        "areaCode": "OF03",
+        "areaName": "体育及旅游休闲用品",
+        "booth": {
+         "session": "140",
+         "period": "3",
+         "booth": "12.0C08",
+         "areaName": "体育及旅游休闲用品"
+        }
+       }
+      ]
+     },
+     {
+      "period": "2",
+      "areas": [
+       {
+        "areaCode": "HD07",
+        "areaName": "家具",
+        "booth": {
+         "session": "140",
+         "period": "2",
+         "booth": "10.3L16",
+         "areaName": "家具"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "id": "0731507138",
+    "code": "0731507138",
+    "shopNo": "0731507138",
+    "name": "浙江省工艺品进出口有限公司",
+    "tagDescList": [
+     "多届参展企业"
+    ],
+    "session": "140",
+    "isOfflineEnterprise": "Y",
+    "isPremiumSupplier": "N",
+    "isvip": "N",
+    "isMultipleExhibit": "Y",
+    "isBrandEnterprise": "N",
+    "isAeo": null,
+    "isNewHighTechEnterprise": null,
+    "natEntTechCenter": null,
+    "vipType": "11",
+    "offlineShops": [
+     {
+      "period": "3",
+      "areas": [
+       {
+        "areaCode": "SH01",
+        "areaName": "鞋",
+        "booth": {
+         "session": "140",
+         "period": "3",
+         "booth": "4.2L28",
+         "areaName": "鞋"
+        }
+       },
+       {
+        "areaCode": "TG08",
+        "areaName": "纺织原料面料",
+        "booth": {
+         "session": "140",
+         "period": "3",
+         "booth": "14.4I34-35，14.4J10-11",
+         "areaName": "纺织原料面料"
+        }
+       },
+       {
+        "areaCode": "TG07",
+        "areaName": "家用纺织品",
+        "booth": {
+         "session": "140",
+         "period": "3",
+         "booth": "16.2D23-25",
+         "areaName": "家用纺织品"
+        }
+       },
+       {
+        "areaCode": "OF02",
+        "areaName": "箱包",
+        "booth": {
+         "session": "140",
+         "period": "3",
+         "booth": "19.2F15-16，19.2E33-34",
+         "areaName": "箱包"
+        }
+       },
+       {
+        "areaCode": "TG06",
+        "areaName": "服装饰物及配件",
+        "booth": {
+         "session": "140",
+         "period": "3",
+         "booth": "8.0F16-17",
+         "areaName": "服装饰物及配件"
+        }
+       }
+      ]
+     },
+     {
+      "period": "2",
+      "areas": [
+       {
+        "areaCode": "HD07",
+        "areaName": "家具",
+        "booth": {
+         "session": "140",
+         "period": "2",
+         "booth": "10.2C01-02，10.2B46-48",
+         "areaName": "家具"
+        }
+       },
+       {
+        "areaCode": "BM01",
+        "areaName": "建筑及装饰材料",
+        "booth": {
+         "session": "140",
+         "period": "2",
+         "booth": "12.1E07-08",
+         "areaName": "建筑及装饰材料"
+        }
+       },
+       {
+        "areaCode": "GI03",
+        "areaName": "礼品及赠品",
+        "booth": {
+         "session": "140",
+         "period": "2",
+         "booth": "18.2G29-32",
+         "areaName": "礼品及赠品"
+        }
+       },
+       {
+        "areaCode": "CG03",
+        "areaName": "家居用品",
+        "booth": {
+         "session": "140",
+         "period": "2",
+         "booth": "15.2A05-07",
+         "areaName": "家居用品"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "id": "2673894522",
+    "code": "2673894522",
+    "shopNo": "2673894522",
+    "name": "廊坊市爱恩家具有限公司",
+    "tagDescList": [],
+    "session": "140",
+    "isOfflineEnterprise": "N",
+    "isPremiumSupplier": "N",
+    "isvip": "N",
+    "isMultipleExhibit": "N",
+    "isBrandEnterprise": "N",
+    "isAeo": null,
+    "isNewHighTechEnterprise": null,
+    "natEntTechCenter": null,
+    "vipType": "11",
+    "offlineShops": []
+   },
+   {
+    "id": "2551281739",
+    "code": "2551281739",
+    "shopNo": "2551281739",
+    "name": "秦皇岛天恩帐篷有限公司",
+    "tagDescList": [],
+    "session": "140",
+    "isOfflineEnterprise": "Y",
+    "isPremiumSupplier": "N",
+    "isvip": "N",
+    "isMultipleExhibit": "N",
+    "isBrandEnterprise": "N",
+    "isAeo": null,
+    "isNewHighTechEnterprise": null,
+    "natEntTechCenter": null,
+    "vipType": "11",
+    "offlineShops": [
+     {
+      "period": "3",
+      "areas": [
+       {
+        "areaCode": "OF03",
+        "areaName": "体育及旅游休闲用品",
+        "booth": {
+         "session": "140",
+         "period": "3",
+         "booth": "12.1K25-26",
+         "areaName": "体育及旅游休闲用品"
+        }
+       }
+      ]
+     }
+    ]
+   }
+  ],
+  "totalElements": 132
+ }
+}

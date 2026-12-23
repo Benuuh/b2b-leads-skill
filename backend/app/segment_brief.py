@@ -34,7 +34,7 @@ EVIDENCE_LIMIT_MESSAGES = (
     '无自动 JS 渲染（automatic_js_rendering=unavailable）。抓取失败不作为负面资格证据，也不能绕过访问控制。',
     '共享目录页面预算合同 shared-page-budget-1 只冻结在新的 v2 批次上，用来统一记账。预算可用不等于目录自动采集可用，也不等于自动 JS 渲染可用。没有该合同的批次拒绝自动共享目录采集；外部工具计数不能代替核心预算。',
     '国家证据仍是旧版字面匹配（ISO 两位码及 pycountry 名称），没有完整别名和结构化地址语义。未命中不等于已经判定不符合。',
-    '结构化发现源未覆盖东南亚（structured_discovery_southeast_asia=not_covered）。三源不可用时走 legacy-search，不得把遗留搜索冒充已覆盖。',
+    '结构化发现源未覆盖东南亚（structured_discovery_southeast_asia=not_covered）。已注册来源都不可用时走 legacy-search，不得把遗留搜索冒充已覆盖。',
 )
 NON_PROMISE = '本确认不承诺找满目标数量、完成速度、8 小时交付或校准指标。目标数量和初始时限只是冻结的预算口径。'
 SUPPRESSION_NOTE = '另适用当前全局抑制名单，运行中可能变化；本次确认不冻结该名单。'
@@ -262,6 +262,8 @@ def build_run_plan(spec, version, *, spec_hash, confirm_hash, recorded_at, relea
         plan['rules_version'] = policy_summary(spec)['rule_version']
         plan['evidence_version'] = spec['evidence_policy']['evidence_version']
         plan['execution'] = {**spec['execution_policy'], 'circuit': {'open': False}}
+    from app.discovery.registry import plan_for_spec
+    plan['discovery'] = plan_for_spec(spec, fixed_plan=fixed)
     return plan
 
 
@@ -322,6 +324,7 @@ def inspect_segment(payload, method=PROJECTION_DEFAULT_METHOD):
         'spec_version': version,
         'spec_hash': spec_hash,
         'confirmation_summary': summary,
+        'discovery_plan': summary.get('discovery_plan'),
         'confirm_hash': confirm_hash,
         'defaults_applied': defaults,
         'validation': {'ok': True, 'errors': []},
@@ -466,6 +469,10 @@ def _summary(spec, version, material, spec_hash, confirm_hash, provided, method)
                        details={'fields': missing})
     fixed = material['fixed_plan']
     text = _sections(spec, version, material, fields, spec_hash, confirm_hash)
+    from app.discovery.registry import plan_for_spec, plan_summary_lines
+    discovery_plan = plan_for_spec(spec, fixed_plan=fixed)
+    text = [*text, {'id': 'discovery', 'title': '发现渠道计划',
+                    'lines': plan_summary_lines(discovery_plan)}]
     projection = _projection(spec, fixed, method)
     return {
         'brief_version': BRIEF_VERSION,
@@ -496,6 +503,7 @@ def _summary(spec, version, material, spec_hash, confirm_hash, provided, method)
             'paid_sources': fixed['paid_sources'],
             'budget': fixed['budget'],
         },
+        'discovery_plan': discovery_plan,
     }
 
 

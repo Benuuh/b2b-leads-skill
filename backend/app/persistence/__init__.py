@@ -14,13 +14,62 @@ from app.errors import AppError
 
 _engine = None
 _factory = None
-SCHEMA_REVISION = 'skill_v2_004'
-KNOWN_REVISIONS = ('skill_v2_001', 'skill_v2_002', 'skill_v2_003', 'skill_v2_004')
+SCHEMA_REVISION = 'skill_v2_005'
+KNOWN_REVISIONS = ('skill_v2_001', 'skill_v2_002', 'skill_v2_003', 'skill_v2_004', 'skill_v2_005')
 
 # skill_v2_003：数据源适配器的未核实候选池与原始记录信封（spec 2.6 §3.1）。
 # skill_v2_004：共享目录页面预算账本。不包含 discovery (run_id, source, source_ref) 唯一约束。
 DISCOVERY_TABLES = ('prospect_source_candidates', 'prospect_source_envelopes')
 PAGE_BUDGET_TABLES = ('skill_page_reservations',)
+# skill_v2_005: multisource record kinds (source records / stats / events / links)
+MULTISOURCE_TABLES = ('prospect_market_stats', 'prospect_source_events',
+                      'prospect_company_source_links')
+MULTISOURCE_COLUMNS = (
+    ('record_kind', "varchar(20) NOT NULL DEFAULT 'entity'"),
+    ('role', 'varchar(80)'),
+    ('region', 'varchar(255)'),
+    ('identity_key', 'varchar(128)'),
+    ('source_url', 'text'),
+    ('collected_at', 'timestamp with time zone'),
+    ('dataset_version', 'varchar(120)'),
+    ('query_hash', 'varchar(64)'),
+    ('fields_json', "jsonb NOT NULL DEFAULT '{}'::jsonb"),
+)
+
+
+def _ensure_multisource_schema(connection):
+    """Additive upgrade from 004 to 005 without discarding legacy evidence.
+
+    The uniqueness constraint is what the 2.6 discovery code asked for in a
+    comment but never enforced. If a legacy database really contains duplicate
+    (run, source, source_ref) rows, stop and report the count: silently deleting
+    original evidence is not an acceptable migration.
+    """
+    from .models import Base
+    names = set(inspect(connection).get_table_names())
+    missing = [name for name in MULTISOURCE_TABLES if name not in names]
+    if missing:
+        Base.metadata.create_all(connection, tables=[
+            Base.metadata.tables[name] for name in missing])
+    columns = {item['name'] for item in inspect(connection).get_columns('prospect_source_candidates')}
+    for name, sql_type in MULTISOURCE_COLUMNS:
+        if name not in columns:
+            connection.execute(text(
+                f'ALTER TABLE prospect_source_candidates ADD COLUMN IF NOT EXISTS "{name}" {sql_type}'))
+    duplicates = connection.scalar(text(
+        'SELECT count(*) FROM (SELECT run_id, source, source_ref '
+        'FROM prospect_source_candidates GROUP BY run_id, source, source_ref '
+        'HAVING count(*) > 1) AS duplicated'))
+    if duplicates:
+        raise AppError('MIGRATION_BLOCKED',
+                       f'prospect_source_candidates 有 {duplicates} 组重复 (run_id, source, source_ref)；'
+                       '原证据仍保留。请先在隔离库核对并合并/改标识，再升级到 skill_v2_005', 409)
+    exists = connection.scalar(text(
+        "SELECT count(*) FROM pg_constraint WHERE conname = 'uq_prospect_source_candidate_ref'"))
+    if not exists:
+        connection.execute(text(
+            'ALTER TABLE prospect_source_candidates '
+            'ADD CONSTRAINT uq_prospect_source_candidate_ref UNIQUE (run_id, source, source_ref)'))
 
 
 def utcnow():
@@ -84,6 +133,8 @@ def initialize():
                 optional |= set(DISCOVERY_TABLES) | set(PAGE_BUDGET_TABLES)
             elif revision == 'skill_v2_003':
                 optional |= set(PAGE_BUDGET_TABLES)
+            if revision != SCHEMA_REVISION:
+                optional |= set(MULTISOURCE_TABLES)
             if set(Base.metadata.tables) - optional - names:
                 raise AppError('SCHEMA_INCOMPLETE', 'Skill v2 数据库缺表，请恢复备份或检查迁移', 409)
             if revision == 'skill_v2_001':
@@ -102,6 +153,8 @@ def initialize():
                     if name not in names])
             if 'report_hash' not in {column['name'] for column in inspect(connection).get_columns('skill_exports')}:
                 raise AppError('SCHEMA_INCOMPLETE', 'Skill v2 数据库缺少报告校验列，请恢复备份或检查迁移', 409)
+            if revision != SCHEMA_REVISION:
+                _ensure_multisource_schema(connection)
             if revision != SCHEMA_REVISION:
                 connection.execute(text('UPDATE alembic_version SET version_num = :revision'), {'revision': SCHEMA_REVISION})
         else:

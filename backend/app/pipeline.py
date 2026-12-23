@@ -24,6 +24,7 @@ CANDIDATE_FIELDS = {
     'employee_count', 'revenue', 'branch_id', 'linkedin_url', 'external_id', 'demo_only', 'sources',
     'conflicts', 'company_name_is_domain_hint', 'source_excerpt', 'source_title', 'rating',
     'review_count', 'source_id', 'query_id', 'candidate_ordinal', 'contact_form_url',
+    'discovery_links',
 }
 # Formal version-2 facts. Each one needs its own observed source row; declaring
 # the field alone never satisfies a condition.
@@ -85,6 +86,15 @@ def normalize_candidate(value, spec, *, fixture=False, index=None):
             raise AppError('VALIDATION_ERROR','邮箱/电话应为文本或文本列表', details={'path': path, 'field': field})
     if not isinstance(result.get('sources',[]),list) or len(result.get('sources',[]))>100:
         raise AppError('VALIDATION_ERROR','来源记录必须是列表且最多100项', details={'path': path})
+    if result.get('discovery_links') is not None:
+        links = result['discovery_links']
+        if (not isinstance(links, list) or len(links) > 20
+                or any(not isinstance(item, str)
+                       or not re.fullmatch(r'psc_[0-9a-f]{32}', item) for item in links)):
+            raise AppError('VALIDATION_ERROR',
+                           'discovery_links 必须是 discovery 待核记录 id 的列表（最多 20 项）',
+                           details={'path': path, 'field': 'discovery_links'})
+        result['discovery_links'] = list(dict.fromkeys(links))
     for source in result.get('sources',[]):
         if not isinstance(source,dict): raise AppError('VALIDATION_ERROR','来源记录格式无效', details={'path': path})
         if source.get('source_url'):

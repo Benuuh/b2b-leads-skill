@@ -1,8 +1,8 @@
 ---
 name: b2b-leads
 metadata:
-  version: "2.10.1"
-description: "Skill 2.10.1 · Enrich a fixed roster with evidenced public business phone numbers, emails and addresses, or research B2B companies and continue acquisition batches. Use for 已有企业名单补电话、邮箱、地址 or finding and qualifying prospective business customers. Internal candidate."
+  version: "2.12.1"
+description: "Skill 2.12.1 · Enrich a fixed roster with evidenced public business phone numbers, emails and addresses, or research B2B companies from multiple public discovery sources and continue acquisition batches. Use for 已有企业名单补电话、邮箱、地址 or finding and qualifying prospective business customers. Internal candidate."
 ---
 
 # B2B customer research
@@ -11,7 +11,7 @@ description: "Skill 2.10.1 · Enrich a fixed roster with evidenced public busine
 
 已有选定企业名单、要求补全电话、邮箱或地址时，先查 `capabilities`，按 [联系方式补全合同](references/contact-enrich.md) 使用 `mode: contact_enrich`。按输入全量交付，不重评企业。原研究的候选数量、官网长度门槛、资格筛选、渠道达标和去重交付只适用于发现新企业。未指定 mode 的旧批次保持原流程。两种模式都遵守访问、排除和授权边界。
 
-> Skill 2.10.1 · 核心 2.10.1 · 研究规则 b2b-policy-3-cn1 · 补全规则 contact-1。候选版，尚未完成生产验收。先核对 capabilities 和发布清单。
+> Skill 2.12.1 · 核心 2.12.1 · 研究规则 b2b-policy-3-cn1 · 补全规则 contact-1。候选版，尚未完成生产验收。先核对 capabilities 和发布清单。
 
 ## 边界（每次启动先读）
 
@@ -29,21 +29,34 @@ Skill 只能引用已注册的 Tool；不得扩大数据范围、降低证据要
 
 并发与页数不算扩大数据范围：同一 run 内多开连接、多抓页面是"同一范围内的效率"；跨 run、跨 workspace 才算扩大。
 
-## 结构化数据源（2.6，可选）
+## 多渠道结构化发现（multisource-1，可选）
 
-`discover` 把公开数据源的查询条件翻译成**未核实候选池**。硬约束（§3.1.3）：未核实候选不是候选公司——不进合格计数、不进去重池；只有带证据 `advance` 之后才算。`discover --list` 的数字永远不能加进 discovered/qualified。
+`discover` 把公开数据源返回的记录按 `record_kind` 分流：`entity` 只进**未核实候选池**；`market_stat` 是独立的市场统计，只用于选地区/品类，**永不进企业候选池或 discovered/qualified**；`event` 单独保存公告或交易及各方角色。未核实候选不是候选公司，不进合格计数、不进去重池；只有带官网证据 `advance` 之后才算。`discover --list` 的数字永远不能加进 discovered/qualified。
+
+先看 `brief` 的 `discovery_plan`（已创建 run 用 `discover --run RUN --plan`）：适用来源、目标角色、国家、检索词及当地语言别名、HS 提示、数据年份、页数预算和费用。`frozen` 是创建时冻结的计划，`live` 是当前注册表和凭据状态。`ready` 只表示可用，不等于本次成功返回；用 `sources --run RUN` 看 supported / configured / returned 三项。
 
 ```bash
-control.py discover --run RUN --source eu_ted --limit 200   # 或 eurostat_comext | google_places | all
-control.py discover --run RUN --list [--source X]
+control.py discover --run RUN --plan
+control.py sources --run RUN
+control.py discover --run RUN --source outdoor_retailer_buyers --category "CAMP & HIKE"
+control.py discover --run RUN --source canada_importers --hs 940179 --partner CN --year 2024
+control.py discover --run RUN --source cantonfair365_suppliers --limit 20
+control.py discover --run RUN --source cantonfair365_products --limit 20
+control.py discover --run RUN --source eu_ted --limit 200
+control.py discover --run RUN --list --kind entity|market_stat|event [--source X] [--cursor N]
 control.py discover --run RUN --reject <id> --reason "..."   # reason 必填，空串报错
 control.py discover --run RUN --explain <id> --yes           # 解密原始记录信封，需人确认
-control.py sources                                           # 各源可用性与凭据状态
+control.py import-table --run RUN --file table.csv --source outdoor_retailer_buyers \
+  --source-url URL --collected-at 2026-12-23T13:18:54Z \
+  --filter "COUNTRY=USA;CORE CATEORY=CAMP & HIKE"
 ```
 
-- 先看 `capabilities` 的 `secrets`：信封密钥生产缺失会**拒绝启动**，开发降级明文并打 `dev-insecure`；游标密钥配了就必须 ≥32 字节。
-- 单源失败不阻塞其他源（`source_error`/`source_empty`/`source_limit`/`source_parse_error`）；**三源全挂**时 run 置 `partial_no_source`，保留已有候选、不再空转。
-- 覆盖不到东南亚（遗留）。三源都不可用时用 `discover --run RUN --legacy-search` 回到人工发现流程，run 标 `mode: legacy`，产出结构一致但没有 `source_ref`。
+- 新来源：`outdoor_retailer_buyers` 美国 Outdoor Retailer 买家表（entity，角色 retailer，类别是展会分类）；`canada_importers` 加拿大政府 CID（需要 `--hs` 与 `--partner`；整组统计走 market_stat，单家金额留空，不推断具体 SKU 或当前意向）；`eu_ted` 分 buyer / supplier 并另存 event；`eurostat_comext` 只产 market_stat；`google_places` 优先稳定 place id。
+- 中国大陆：`cantonfair365_suppliers` 查广交会365 参展商（中文关键词覆盖更好），`cantonfair365_products` 查展品后按店铺聚合成展商（英文“camping chair”覆盖更好）；两者都需要行业或关键词，返回 entity / 角色 supplier。展区、展位、标签只是当届平台展示线索，不代表资质或主营，仍需官网核实。`google_places` 仍要有 `PROVIDER_CREDENTIAL_KEY` 才能用；它经系统/环境代理访问固定端点，`sources` 显示 configured=false 时 `discover all` 会跳过。
+- 未指定 HS 时**跳过**统计源，不再默认 HS 84；`discover all` 跳过不适用、缺参数或缺凭据的来源并在结果 `skipped` 说明。单源失败不阻塞其他源（`source_error`/`source_empty`/`source_limit`/`source_parse_error`/`source_rate_limited`/`source_access_denied`）；本轮可用来源全部失败才置 `partial_no_source`，保留已有候选。仍有用 `--legacy-search` 回人工流程。
+- `import-table` 只收 `.csv` / `.xlsx`，拒绝宏、公式和外部链接。必须给来源网址、带时区的采集时间、筛选条件；文件哈希、工作表、行定位、原表头和原行自动保存。筛选写成 `COLUMN=v1|v2;COLUMN2=v` 时同时做精确行筛选；不写 `=` 只记录筛选说明。网页表头变了报 `source_parse_error`，不静默跳过。
+- **来源记录只是待核线索，官网逐字段取证和 advance 仍然必须**。`advance` 候选里用 `discovery_links: ["psc_..."]`（最多 20 个，来自 `--list` 的 id）保留出处；核心在企业入池同事务写关联。导出自动追加「采购证据」「渠道贡献」（有统计时加「市场统计」），主表与原有四表不变。
+- 先看 `capabilities` 的 `secrets`：信封密钥生产缺失会**拒绝启动**，开发降级明文并打 `dev-insecure`；游标密钥配了就必须 ≥32 字节。结构化源已含中国大陆（广交会365）但未覆盖东南亚；不自动 JS 渲染。
 
 ## 名单之后：开发信（下游 skill）
 
